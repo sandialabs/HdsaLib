@@ -79,6 +79,12 @@ template <class RealT> class MD_Bilaplacian_u_Prior_Interface : public HDSA::MD_
 
         if (i < 0)
         {
+            out_stream_ << "scalar input is: " << scalar << " but the precomputed scalars are: ";
+            for (const auto &x : scalars_)
+            {
+                out_stream_ << x << ' ';
+            }
+            out_stream_ << std::endl;
             HDSA_TEST_FOR_EXCEPTION(true, std::logic_error,
                                     "Error in HDSA::MD_Bilaplacian_u_Prior_Interface::Apply_W_u_Acute_Plus_scalar_M_u_Inverse: scalar has "
                                     "not been set by Precompute_W_u_Plus_scalar_M_u_Data"
