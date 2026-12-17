@@ -10,6 +10,12 @@
 #include "HDSA_Tpetra_Vector.hpp"
 #include "Ifpack2_RILUK_decl.hpp"
 #include "Tpetra_CrsMatrix_decl.hpp"
+#include "Teuchos_CommHelpers.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <limits>
 
 namespace HDSA {
 
@@ -46,6 +52,43 @@ public:
     U_solver_->compute();
 
     D_ = HDSA::makePtrFromRef(riluk_prec->getD());
+
+    // Diagnostic: report the range of the factorization pivots D 
+    {
+      Teuchos::ArrayRCP<const RealT> D_data = D_->getData();
+      const size_t n_local = D_->getLocalLength();
+      RealT local_min = std::numeric_limits<RealT>::max();
+      RealT local_max = std::numeric_limits<RealT>::lowest();
+      long local_nonpositive = 0;
+      long local_nonfinite = 0;
+      for (size_t i = 0; i < n_local; i++) {
+        const RealT d = D_data[i];
+        if (!std::isfinite(d)) {
+          local_nonfinite++;
+          continue;
+        }
+        local_min = std::min(local_min, d);
+        local_max = std::max(local_max, d);
+        if (d <= 0.0) { local_nonpositive++; }
+      }
+
+      Teuchos::RCP<const Teuchos::Comm<int>> comm = A_->getComm();
+      RealT global_min, global_max;
+      long global_nonpositive, global_nonfinite;
+      long local_n = static_cast<long>(n_local), global_n;
+      Teuchos::reduceAll<int, RealT>(*comm, Teuchos::REDUCE_MIN, local_min, Teuchos::outArg(global_min));
+      Teuchos::reduceAll<int, RealT>(*comm, Teuchos::REDUCE_MAX, local_max, Teuchos::outArg(global_max));
+      Teuchos::reduceAll<int, long>(*comm, Teuchos::REDUCE_SUM, local_nonpositive, Teuchos::outArg(global_nonpositive));
+      Teuchos::reduceAll<int, long>(*comm, Teuchos::REDUCE_SUM, local_nonfinite, Teuchos::outArg(global_nonfinite));
+      Teuchos::reduceAll<int, long>(*comm, Teuchos::REDUCE_SUM, local_n, Teuchos::outArg(global_n));
+
+      HDSA_TEST_FOR_EXCEPTION(global_nonpositive > 0 || global_nonfinite > 0, std::logic_error,
+                              "Error in HDSA::Incomplete_Chol_Factor_Trilinos: the incomplete factorization produced "
+                                  << global_nonpositive << " nonpositive and " << global_nonfinite
+                                  << " non-finite diagonal (pivot) entries out of " << global_n
+                                  << ". The incomplete Cholesky preconditioner is not usable for this matrix."
+                                  << std::endl);
+    }
   }
 
   virtual ~Incomplete_Chol_Factor_Trilinos() {}
