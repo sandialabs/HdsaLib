@@ -211,13 +211,13 @@ template <class RealT, class LO = Tpetra::Map<>::local_ordinal_type, class GO = 
         return A_;
     }
 
-    HDSA::Ptr<HDSA::Incomplete_Chol_Factor<RealT>> Get_Incomplete_Chol_Factor(void) const
+    HDSA::Ptr<HDSA::Incomplete_Chol_Factor<RealT>> Get_Incomplete_Chol_Factor(int level_of_fill = 0, RealT relative_threshold = 1.0) const
     {
         if (!HDSA::Sparse_Matrix<RealT>::Is_Symmetric())
         {
             HDSA_TEST_FOR_EXCEPTION(true, std::logic_error, "Error in HDSA::Sparse_Matrix_Trilinos: Get_Incomplete_Chol_Factor() was called on a non-symmetric matrix" << std::endl);
         }
-        HDSA::Ptr<HDSA::Incomplete_Chol_Factor<RealT>> L = HDSA::makePtr<HDSA::Incomplete_Chol_Factor_Trilinos<RealT>>(A_);
+        HDSA::Ptr<HDSA::Incomplete_Chol_Factor<RealT>> L = HDSA::makePtr<HDSA::Incomplete_Chol_Factor_Trilinos<RealT>>(A_, level_of_fill, relative_threshold);
         return L;
     }
 

@@ -217,6 +217,8 @@ template <class RealT, class LO = Tpetra::Map<>::local_ordinal_type, class GO = 
         bool use_direct_solvers = HDSAsettings.sublist("Prior Computation").get<bool>("use_direct_solvers", false);
         bool use_incomplete_prec = HDSAsettings.sublist("Prior Computation").get<bool>("use_incomplete_prec", true);
         RealT prior_dirichlet_penalty = HDSAsettings.sublist("Prior Computation").get<RealT>("prior_dirichlet_penalty", 0.0);
+        int shifted_ilu_level_of_fill = HDSAsettings.sublist("Prior Computation").get<int>("shifted_ilu_level_of_fill", 0);
+        RealT shifted_ilu_relative_threshold = HDSAsettings.sublist("Prior Computation").get<RealT>("shifted_ilu_relative_threshold", 1.0);
 
         int num_states = solver_->varlist[0][0].size();
         std::vector<RealT> alpha_u = std::vector<RealT>(num_states, 0.0);
@@ -472,7 +474,8 @@ template <class RealT, class LO = Tpetra::Map<>::local_ordinal_type, class GO = 
                     else if (prior_computation == "Bilaplacian")
                     {
                         spatial_u_prior_interface_k = HDSA::makePtr<HDSA::MD_Bilaplacian_u_Prior_Interface<RealT>>(Sk, Mk, data_interface_hyperparam, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity,
-                                                                                                                   use_incomplete_prec, *outStream);
+                                                                                                                   use_incomplete_prec, *outStream,
+                                                                    shifted_ilu_level_of_fill, shifted_ilu_relative_threshold);
                     }
                     else
                     {
@@ -489,10 +492,11 @@ template <class RealT, class LO = Tpetra::Map<>::local_ordinal_type, class GO = 
                         spatial_u_prior_interface_k =
                             HDSA::makePtr<HDSA::MD_Lumped_Mass_u_Prior_Interface<RealT>>(Sk, Mk, data_interface, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity, use_incomplete_prec, *outStream);
                     }
-                    if (prior_computation == "Bilaplacian")
+                    else if (prior_computation == "Bilaplacian")
                     {
                         spatial_u_prior_interface_k =
-                            HDSA::makePtr<HDSA::MD_Bilaplacian_u_Prior_Interface<RealT>>(Sk, Mk, data_interface, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity, use_incomplete_prec, *outStream);
+                            HDSA::makePtr<HDSA::MD_Bilaplacian_u_Prior_Interface<RealT>>(Sk, Mk, data_interface, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity, use_incomplete_prec, *outStream,
+                                                                    shifted_ilu_level_of_fill, shifted_ilu_relative_threshold);
                     }
                     else
                     {
@@ -517,7 +521,8 @@ template <class RealT, class LO = Tpetra::Map<>::local_ordinal_type, class GO = 
                     else if (prior_computation == "Bilaplacian")
                     {
                         u_prior_interface_std[k] = HDSA::makePtr<HDSA::MD_Bilaplacian_u_Prior_Interface<RealT>>(Sk, Mk, data_interface_hyperparam, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity,
-                                                                                                                use_incomplete_prec, *outStream);
+                                                                                                                use_incomplete_prec, *outStream,
+                                                                    shifted_ilu_level_of_fill, shifted_ilu_relative_threshold);
                     }
                     else
                     {
@@ -534,7 +539,8 @@ template <class RealT, class LO = Tpetra::Map<>::local_ordinal_type, class GO = 
                     else if (prior_computation == "Bilaplacian")
                     {
                         u_prior_interface_std[k] =
-                            HDSA::makePtr<HDSA::MD_Bilaplacian_u_Prior_Interface<RealT>>(Sk, Mk, data_interface, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity, use_incomplete_prec, *outStream);
+                            HDSA::makePtr<HDSA::MD_Bilaplacian_u_Prior_Interface<RealT>>(Sk, Mk, data_interface, u_hyperparam_interface_std[k], Dk, use_direct_solvers, hdsa_verbosity, use_incomplete_prec, *outStream,
+                                                                    shifted_ilu_level_of_fill, shifted_ilu_relative_threshold);
                     }
                     else
                     {

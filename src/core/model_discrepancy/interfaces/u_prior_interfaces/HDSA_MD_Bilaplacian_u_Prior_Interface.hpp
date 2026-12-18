@@ -37,6 +37,8 @@ template <class RealT> class MD_Bilaplacian_u_Prior_Interface : public HDSA::MD_
     int verbosity_;
     bool use_incomplete_prec_;
     std::ostream &out_stream_;
+    int shifted_ilu_level_of_fill_;
+    RealT shifted_ilu_relative_threshold_;
     HDSA::Ptr<HDSA::MD_Determine_u_Hyperparameters<RealT>> determine_u_hyperparams_;
     RealT beta_u_;
     HDSA::Ptr<HDSA::Vector<RealT>> M_lumped_;
@@ -189,7 +191,8 @@ template <class RealT> class MD_Bilaplacian_u_Prior_Interface : public HDSA::MD_
             {
                 timer_->Start_Timer();
             }
-            HDSA::Ptr<HDSA::Incomplete_Chol_Factor<RealT>> L = A->Get_Incomplete_Chol_Factor();
+            HDSA::Ptr<HDSA::Incomplete_Chol_Factor<RealT>> L =
+                A->Get_Incomplete_Chol_Factor(shifted_ilu_level_of_fill_, shifted_ilu_relative_threshold_);
             A_solver->Set_Incomplete_Factor(L);
             A_sqrt->Set_Incomplete_Factor(L);
             if (verbosity_ > 2)
@@ -205,9 +208,11 @@ template <class RealT> class MD_Bilaplacian_u_Prior_Interface : public HDSA::MD_
 
     MD_Bilaplacian_u_Prior_Interface(const HDSA::Ptr<HDSA::Sparse_Matrix<RealT>> &S, const HDSA::Ptr<HDSA::Sparse_Matrix<RealT>> &M, const HDSA::Ptr<HDSA::MD_Data_Interface<RealT>> &data_interface,
                                      const HDSA::Ptr<HDSA::MD_u_Hyperparameter_Interface<RealT>> &u_hyperparam_interface, const HDSA::Ptr<HDSA::Sparse_Matrix<RealT>> &D = HDSA::nullPtr,
-                                     const bool use_direct_solvers = false, const int verbosity = 0, const bool use_incomplete_prec = true, std::ostream &out_stream = std::cout)
+                                     const bool use_direct_solvers = false, const int verbosity = 0, const bool use_incomplete_prec = true, std::ostream &out_stream = std::cout,
+                                     const int shifted_ilu_level_of_fill = 0, const RealT shifted_ilu_relative_threshold = 1.0)
         : HDSA::MD_Scaled_u_Prior_Interface<RealT>(u_hyperparam_interface->Get_alpha_u()), S_(S), M_(M), data_interface_(data_interface), u_hyperparam_interface_(u_hyperparam_interface), D_(D),
-          use_direct_solvers_(use_direct_solvers), verbosity_(verbosity), use_incomplete_prec_(use_incomplete_prec), out_stream_(out_stream)
+          use_direct_solvers_(use_direct_solvers), verbosity_(verbosity), use_incomplete_prec_(use_incomplete_prec), out_stream_(out_stream),
+          shifted_ilu_level_of_fill_(shifted_ilu_level_of_fill), shifted_ilu_relative_threshold_(shifted_ilu_relative_threshold)
     {
         timer_ = HDSA::makePtr<HDSA::Timer<RealT>>(out_stream_);
 
